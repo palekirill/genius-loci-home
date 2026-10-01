@@ -10,6 +10,9 @@ class glexperience {
         this.introHome = document.getElementById('introHome');
         
         this.introClickHandler = (e) => {
+            if (e.target.closest && e.target.closest('#introSiteLink')) {
+                return;
+            }
             if (this.assetsReady && !this.isLoading && !this.introDismissed) {
                 document.removeEventListener('click', this.introClickHandler);
                 document.removeEventListener('touchstart', this.introClickHandler);
@@ -54,6 +57,65 @@ class glexperience {
         this.loadingCallsFinished = false;
         this.totalAssets = 0;
         this.loadedAssets = 0;
+        
+        // Onchain collect credits for looped scenes
+        this.collectCredits = {
+            video1: {
+                title: 'nothing is wrong',
+                owner: '0xB4B57125AF2aCf9Bf605A9D9C3D256537876f65A',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/16'
+            },
+            video3: {
+                title: 'i am not here',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/18'
+            },
+            video5: {
+                title: 'it takes a full circle to understand',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/12'
+            },
+            video7: {
+                title: 'zero point',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/13'
+            },
+            video9: {
+                title: 'notes from the deep archive',
+                owner: '0xAc5914F52D77198d16B0Eaa6c976e48110ADce08',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/17'
+            },
+            video13: {
+                title: 'untold stories',
+                owner: '0xC364A1ec8697E87991b2f4903Ef398031D01a9B5',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/7'
+            },
+            video18: {
+                title: 'hidden inside',
+                owner: '0xDa28F46be82546ad5eA400b4c8f16cA4dD7269d2',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/19'
+            },
+            video20: {
+                title: 'all day at work',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/15'
+            },
+            video22: {
+                title: 'time to grab a book and head to the garden',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/11'
+            },
+            video29: {
+                title: 'only here for a while',
+                owner: '0xC364A1ec8697E87991b2f4903Ef398031D01a9B5',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/20'
+            },
+            video42: {
+                title: 'voice in the void',
+                owner: '0xEA94DACE59eDe50C55d53cC90c26d8ec4Ff0B685',
+                url: 'https://verse.works/items/ethereum/0x245a3c9fb9270097afcca212f1dd6224843ff58e/14'
+            }
+        };
         
         // Assets storage
         this.assets = {};
@@ -255,7 +317,18 @@ class glexperience {
             video.play().catch(err => console.log(`${startVideo} autoplay waiting for interaction`));
         }
         
-        this.handleClick(this.canvas.width / 2, this.canvas.height / 2);
+        this.updateCollectCredit(startVideo);
+        
+        // Start music when intro (logo/titles) is dismissed
+        if (this.currentAudio && this.assets[this.currentAudio] && this.assets[this.currentAudio].paused) {
+            this.assets[this.currentAudio].play().catch(e => console.log('Audio play failed:', e));
+        }
+        
+        // Night: first click shows subtitle and stays on video42.
+        // Day: stay on video1 so the collect credit is visible until the next click.
+        if (!this.isDayTime) {
+            this.handleClick(this.canvas.width / 2, this.canvas.height / 2);
+        }
     }
     
     loadVideo(src) {
@@ -366,6 +439,8 @@ class glexperience {
         if (shouldStartMusic && this.assets[this.currentAudio] && this.assets[this.currentAudio].paused) {
             this.assets[this.currentAudio].play().catch(e => console.log('Audio play failed:', e));
         }
+        
+        this.updateCollectCredit(videoName);
     }
     
     getNextVideo(currentVideoName) {
@@ -444,6 +519,27 @@ class glexperience {
         if (subtitleElement) {
             subtitleElement.style.display = 'none';
         }
+    }
+    
+    shortWallet(address) {
+        if (!address || address.length < 10) return address || '';
+        return `${address.slice(0, 6)}...${address.slice(-4)}`;
+    }
+    
+    updateCollectCredit(videoName) {
+        const creditElement = document.getElementById('collectCredit');
+        if (!creditElement) return;
+        
+        const credit = this.collectCredits[videoName];
+        if (!credit) {
+            creditElement.style.display = 'none';
+            creditElement.innerHTML = '';
+            return;
+        }
+        
+        const ownerShort = this.shortWallet(credit.owner);
+        creditElement.innerHTML = `<a href="${credit.url}" target="_blank" rel="noopener noreferrer">${credit.title} >> presented on verse, owned by ${ownerShort}</a>`;
+        creditElement.style.display = 'block';
     }
     
     showPrayer() {
